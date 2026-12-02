@@ -2,6 +2,21 @@
 
 <!-- version list -->
 
+## v0.1.2 (2026-12-02)
+
+### Bug Fixes
+
+- **deps**: Update trussium pin to v1.30.2
+  ([#25](https://github.com/trussiumhq/trussium-provider-anthropic/pull/25),
+  [`57e5f34`](https://github.com/trussiumhq/trussium-provider-anthropic/commit/57e5f34fd847d1f6b4d34bf6074395aa15350698))
+
+### Chores
+
+- **deps**: Bump opentelemetry-api from 1.45.1 to 1.45.2
+  ([#23](https://github.com/trussiumhq/trussium-provider-anthropic/pull/23),
+  [`9f0ae97`](https://github.com/trussiumhq/trussium-provider-anthropic/commit/9f0ae977ff00b88b45fbdb095581802c237c71f3))
+
+
 ## v0.1.1 (2026-10-25)
 
 ### Bug Fixes
