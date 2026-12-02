@@ -14,10 +14,10 @@ registry.seal()
 ```
 
 The adapter normalizes Messages API JSON and SSE responses, maps bounded HTTP
-failures, and does not log credentials or payloads. Tool-use and multimodal
-extensions are intentionally deferred from this initial adapter. Dynamic
+failures, supports multimodal image content parts, and does not log credentials
+or payloads. Tool-use extensions remain deferred from this adapter. Dynamic
 loading remains outside the package; follow Trussium ADR-0008.
 
 Run offline tests with `uv run pytest`.
 
-Targets `trussium` `v1.30.2`.
+Targets `trussium` `v1.31.0`.
