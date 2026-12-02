@@ -2,6 +2,15 @@
 
 <!-- version list -->
 
+## v0.2.0 (2026-12-02)
+
+### Features
+
+- **chat**: Support multimodal vision content parts
+  ([#27](https://github.com/trussiumhq/trussium-provider-anthropic/pull/27),
+  [`7cab4d5`](https://github.com/trussiumhq/trussium-provider-anthropic/commit/7cab4d5a8ce5f7ced3117ac98f2c613e52ae04ee))
+
+
 ## v0.1.2 (2026-12-02)
 
 ### Bug Fixes
