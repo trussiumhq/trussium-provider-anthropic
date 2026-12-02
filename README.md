@@ -19,3 +19,5 @@ extensions are intentionally deferred from this initial adapter. Dynamic
 loading remains outside the package; follow Trussium ADR-0008.
 
 Run offline tests with `uv run pytest`.
+
+Targets `trussium` `v1.30.2`.
