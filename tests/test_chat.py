@@ -1,6 +1,8 @@
 """Offline contract tests for the Anthropic provider plugin."""
 
 import asyncio
+import json
+from typing import Any
 
 import httpx
 from trussium.capabilities.chat import (
@@ -74,3 +76,61 @@ def test_http_errors_are_bounded() -> None:
     events = asyncio.run(collect())
     assert isinstance(events[0], ChatStreamErrorEvent)
     assert events[0].code == "anthropic_rate_limited"
+
+
+def test_complete_translates_multimodal_content_parts() -> None:
+    captured: dict[str, Any] = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        captured["body"] = json.loads(req.content.decode("utf-8"))
+        return httpx.Response(
+            200,
+            json={
+                "id": "msg_mm",
+                "model": "claude-sonnet-4-20250514",
+                "content": [{"type": "text", "text": "It shows a terminal."}],
+                "stop_reason": "end_turn",
+                "usage": {"input_tokens": 10, "output_tokens": 5},
+            },
+        )
+
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler),
+        base_url="https://api.anthropic.com",
+    )
+    capability = AnthropicChatCapability("secret", client=client)
+    mm_request = ChatCompletionRequest.model_validate(
+        {
+            "model": "claude-sonnet-4-20250514",
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "What is on this screen?"},
+                        {"type": "image", "data": "aGVsbG8=", "media_type": "image/png"},
+                        {"type": "image", "url": "https://example.com/screen.png"},
+                    ],
+                }
+            ],
+        }
+    )
+
+    response = asyncio.run(capability.complete(mm_request))
+
+    assert response.choices[0].message.content == "It shows a terminal."
+    assert captured["body"]["messages"] == [
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "What is on this screen?"},
+                {
+                    "type": "image",
+                    "source": {"type": "base64", "media_type": "image/png", "data": "aGVsbG8="},
+                },
+                {
+                    "type": "image",
+                    "source": {"type": "url", "url": "https://example.com/screen.png"},
+                },
+            ],
+        }
+    ]

@@ -10,6 +10,8 @@ from trussium.capabilities.chat import (
     ChatCompletionChoice,
     ChatCompletionRequest,
     ChatCompletionResponse,
+    ChatContentPart,
+    ChatImageContentPart,
     ChatMessage,
     ChatRole,
     ChatStreamDeltaEvent,
@@ -17,6 +19,7 @@ from trussium.capabilities.chat import (
     ChatStreamErrorEvent,
     ChatStreamEvent,
     ChatStreamStartEvent,
+    ChatTextContentPart,
     FinishReason,
     TokenUsage,
 )
@@ -147,13 +150,15 @@ class AnthropicChatCapability(ChatCapability):
             "content-type": "application/json",
         }
 
-    @staticmethod
-    def _payload(request: ChatCompletionRequest, *, stream: bool) -> dict[str, Any]:
+    @classmethod
+    def _payload(cls, request: ChatCompletionRequest, *, stream: bool) -> dict[str, Any]:
         system = [
-            message.content for message in request.messages if message.role == ChatRole.SYSTEM
+            cls._system_text(message)
+            for message in request.messages
+            if message.role == ChatRole.SYSTEM
         ]
         messages = [
-            {"role": message.role.value, "content": message.content}
+            {"role": message.role.value, "content": cls._content_payload(message.content)}
             for message in request.messages
             if message.role != ChatRole.SYSTEM
         ]
@@ -165,6 +170,41 @@ class AnthropicChatCapability(ChatCapability):
             "temperature": request.temperature,
             "stream": stream,
         }
+
+    @staticmethod
+    def _system_text(message: ChatMessage) -> str:
+        if isinstance(message.content, str):
+            return message.content
+        parts: list[str] = []
+        for part in message.content:
+            if not isinstance(part, ChatTextContentPart):
+                raise AnthropicProviderError(
+                    "Anthropic system messages support text content only",
+                    code="anthropic_invalid_system_content",
+                )
+            parts.append(part.text)
+        return "\n".join(parts)
+
+    @staticmethod
+    def _content_payload(content: str | list[ChatContentPart]) -> str | list[dict[str, Any]]:
+        if isinstance(content, str):
+            return content
+        blocks: list[dict[str, Any]] = []
+        for part in content:
+            if isinstance(part, ChatTextContentPart):
+                blocks.append({"type": "text", "text": part.text})
+            elif isinstance(part, ChatImageContentPart):
+                source: dict[str, Any]
+                if part.data is not None:
+                    source = {
+                        "type": "base64",
+                        "media_type": part.media_type,
+                        "data": part.data,
+                    }
+                else:
+                    source = {"type": "url", "url": part.url}
+                blocks.append({"type": "image", "source": source})
+        return blocks
 
     def _normalize_response(self, payload: Mapping[str, Any]) -> ChatCompletionResponse:
         try:
